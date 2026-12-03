@@ -1,5 +1,5 @@
 // Offline support for Lucky. VERSION changes whenever the page changes.
-const VERSION = '94043e7bc8d6';
+const VERSION = '0bae1c0e4277';
 const CACHE = 'lucky-' + VERSION;
 const CORE = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 

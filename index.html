@@ -89,6 +89,7 @@ h1, h2, h3 { font-family: var(--f-display); text-wrap: balance; margin: 0; line-
 .chip.small { font-size: 13px; padding: 4px 10px; }
 .chip.small::before { display: none; }
 .topicgroup { display: grid; gap: 8px; }
+.fieldhead { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .topicgroup h4 { margin: 0; font-size: 13px; color: var(--muted); font-weight: 700; }
 .toggle { display: flex; gap: 10px; align-items: flex-start; font-size: 15px; }
 .toggle input { width: 20px; height: 20px; accent-color: var(--drop); margin-top: 2px; }
@@ -1880,6 +1881,7 @@ function makeQ(g, lv, stretch = S.stretch) {
 const pickLv = () => S.diff === 'mixed' ? ri(1, 3) : +S.diff;
 const topicsFor = sec => { const seen = new Map(); GENS.filter(g => sec === 'mixed' || g.section === sec).forEach(g => { if (!seen.has(g.topic)) seen.set(g.topic, g.section); }); return [...seen]; };
 const topicBeyond = t => GENS.filter(g => g.topic === t).every(g => g.beyond);
+const usableTopics = sec => topicsFor(sec).map(g => g[0]).filter(t => S.stretch || !topicBeyond(t));
 const activeGens = () => GENS.filter(g => (S.section === 'mixed' || g.section === S.section) && !S.off.has(g.topic) && (S.stretch || !g.beyond));
 function loadHist() { try { return JSON.parse(localStorage.getItem('stt-history') || '[]'); } catch { return []; } }
 function saveHist(h) { try { localStorage.setItem('stt-history', JSON.stringify(h.slice(0, 8))); } catch { } }
@@ -1912,7 +1914,8 @@ function renderSetup() {
   const hist = loadHist(), groups = topicsFor(S.section), ok = activeGens().length > 0;
   const sampleOk = S.minis.sample && activeGens().some(g => g.key === S.minis.sample.q.gen) && (S.diff === 'mixed' || +S.diff === S.minis.sample.q.lv) && (S.stretch || !S.minis.sample.q.beyond);
   if (!sampleOk && ok) S.minis.sample = { q: makeQ(pick(activeGens()), pickLv()), chosen: null };
-  const sec = s => `<div class="topicgroup"><h4>${SECT[s]}</h4><div class="chips">${groups.filter(g => g[1] === s).map(([t]) => !S.stretch && topicBeyond(t)
+  const allBtn = s => { const all = usableTopics(s).every(t => !S.off.has(t)); return `<button class="chip small" data-act="topics-all" data-s="${s}" data-on="${!all}">${all ? 'Deselect all' : 'Select all'}</button>`; };
+  const sec = s => `<div class="topicgroup"><div class="fieldhead"><h4>${SECT[s]}</h4>${allBtn(s)}</div><div class="chips">${groups.filter(g => g[1] === s).map(([t]) => !S.stretch && topicBeyond(t)
     ? `<button class="chip" disabled aria-pressed="false" title="Turn on 'Include beyond Year 6' to use this topic">${t} · beyond Year 6</button>`
     : `<button class="chip" data-act="topic" data-t="${esc(t)}" aria-pressed="${!S.off.has(t)}">${t}</button>`).join('')}</div></div>`;
   const sq = ok ? S.minis.sample.q : null;
@@ -2285,6 +2288,7 @@ document.addEventListener('click', e => {
     case 'stretch': S.stretch = d.v === 'true'; render(); break;
     case 'count': S.count = +d.n; render(); break;
     case 'topic': S.off.has(d.t) ? S.off.delete(d.t) : S.off.add(d.t); render(); break;
+    case 'topics-all': usableTopics(d.s).forEach(x => d.on === 'true' ? S.off.delete(x) : S.off.add(x)); render(); break;
     case 'start': startTest(buildItems(activeGens(), S.count), `${SECT[S.section]} · ${diffLabel()} · ${S.count} questions`); break;
     case 'sample-new': { const g = pick(activeGens().length ? activeGens() : GENS); S.minis.sample = { q: makeQ(g, pickLv()), chosen: null }; render(); break; }
     case 'choose': S.ans[S.cur] = +d.i; render(); break;
